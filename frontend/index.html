@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Savor &amp; Seat | Restaurant Reservations</title>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f7f7f7; }
+    h2 { color: #2c3e50; }
+    select, input, button { display: block; margin: 10px 0; padding: 10px; width: 250px; }
+    button { background-color: #3498db; color: white; border: none; cursor: pointer; }
+    button:hover { background-color: #2980b9; }
+    #statusMessage { margin-top: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h2>🍴 Make a Reservation</h2>
+
+  <select id="hotelType">
+    <option value="Veg">Veg</option>
+    <option value="Non-Veg">Non-Veg</option>
+  </select>
+
+  <select id="hotelName">
+    <option value="Veg Paradise">Veg Paradise</option>
+    <option value="Food World">Food World</option>
+  </select>
+
+  <input type="date" id="date" />
+  <input type="time" id="time" />
+  <input type="number" id="hours" placeholder="Duration (hours)" />
+  <input type="number" id="members" placeholder="Number of People" />
+
+  <button onclick="makeReservation()">Confirm Reservation</button>
+  <button onclick="checkStatus()">Check Reservation Status</button>
+
+  <p id="statusMessage"></p>
+
+  <script>
+  async function makeReservation() {
+    const reservationData = {
+      hotelId: "H001",
+      hotelName: document.getElementById("hotelName").value,
+      userId: "U001",
+      date: document.getElementById("date").value,
+      time: document.getElementById("time").value,
+      members: parseInt(document.getElementById("members").value),
+      hours: parseInt(document.getElementById("hours").value),
+    };
+
+    try {
+      const response = await fetch('http://localhost:5000/api/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reservationData)
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        document.getElementById('statusMessage').innerText =
+          `✅ Reservation confirmed!\nID: ${data.reservation._id}\nStatus: ${data.reservation.status}`;
+        localStorage.setItem('reservationId', data.reservation._id);
+      } else {
+        document.getElementById('statusMessage').innerText = `❌ ${data.message}`;
+      }
+    } catch (error) {
+      document.getElementById('statusMessage').innerText = '❌ Server not reachable.';
+    }
+  }
+
+  async function checkStatus() {
+    const id = localStorage.getItem('reservationId');
+    if (!id) {
+      document.getElementById('statusMessage').innerText = '⚠️ No reservation found in browser storage.';
+      return;
+    }
+
+    try {
+      const response = await fetch(`http://localhost:5000/api/reservations/${id}`);
+      const data = await response.json();
+
+      if (response.ok) {
+        document.getElementById('statusMessage').innerText =
+          `📅 Reservation Details:\nHotel: ${data.reservation.hotelName}\nDate: ${data.reservation.date}\nStatus: ${data.reservation.status}`;
+      } else {
+        document.getElementById('statusMessage').innerText = `❌ ${data.message}`;
+      }
+    } catch (error) {
+      document.getElementById('statusMessage').innerText = '❌ Unable to fetch status.';
+    }
+  }
+  </script>
+
+</body>
+</html>
